@@ -529,6 +529,7 @@ function requestYoutubeAccess(action) {
           if (action === "connect") {
             await loadYoutubeChannel();
           } else if (action === "update") {
+            await loadYoutubeChannel();
             await updateYoutubeBroadcast();
           }
         } catch (error) {
@@ -671,6 +672,7 @@ $("youtubeCategorySelect").addEventListener("change", event => {
 });
 
 // Update the currently active YouTube livestream
+
 async function updateYoutubeBroadcast() {
   if (
     !youtubeAccessToken ||
@@ -696,47 +698,62 @@ async function updateYoutubeBroadcast() {
   }
 
   // Find an active livestream first
-let broadcasts = await youtubeApiRequest(
-  "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=active&maxResults=10"
-);
-
-// If there is no active livestream, look for an upcoming one
-if (!broadcasts.items || !broadcasts.items.length) {
-  broadcasts = await youtubeApiRequest(
-    "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=upcoming&maxResults=10"
+  let broadcasts = await youtubeApiRequest(
+    "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=active&maxResults=10"
   );
-}
 
-if (!broadcasts.items || !broadcasts.items.length) {
-  throw new Error(
-    "No active or upcoming YouTube livestream was found. Please schedule a livestream in YouTube Studio first."
-  );
-}
-
-const broadcast = broadcasts.items[0];
-
-  if (!broadcast.snippet.scheduledStartTime) {
-    throw new Error(
-      "YouTube did not return the broadcast's scheduled start time. No changes were made."
+  // If there is no active livestream, look for an upcoming one
+  if (!broadcasts.items || !broadcasts.items.length) {
+    broadcasts = await youtubeApiRequest(
+      "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=upcoming&maxResults=10"
     );
   }
 
-  // Update the title and selected category.
-  // Preserve the existing category if no new category was selected.
-  const updatedBroadcast = {
+  if (!broadcasts.items || !broadcasts.items.length) {
+    throw new Error(
+      "No active or upcoming YouTube livestream was found. Please create a livestream in YouTube Studio first."
+    );
+  }
+
+  const broadcast = broadcasts.items[0];
+
+  // Retrieve the existing video details
+  const videoData = await youtubeApiRequest(
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(broadcast.id)}`
+  );
+
+  if (!videoData.items || !videoData.items.length) {
+    throw new Error(
+      "Could not retrieve the YouTube livestream video details."
+    );
+  }
+
+  const existingSnippet = videoData.items[0].snippet;
+
+  // Preserve existing metadata while updating title and category
+  const updatedVideo = {
     id: broadcast.id,
     snippet: {
       title: fullTitle,
-      scheduledStartTime: broadcast.snippet.scheduledStartTime,
-      categoryId: selectedYoutubeCategoryId || broadcast.snippet.categoryId
+      categoryId:
+        selectedYoutubeCategoryId || existingSnippet.categoryId,
+      description: existingSnippet.description || "",
+      tags: existingSnippet.tags || [],
+      ...(existingSnippet.defaultLanguage
+        ? { defaultLanguage: existingSnippet.defaultLanguage }
+        : {}),
+      ...(existingSnippet.defaultAudioLanguage
+        ? { defaultAudioLanguage: existingSnippet.defaultAudioLanguage }
+        : {})
     }
   };
 
+  // Update the livestream's video metadata
   await youtubeApiRequest(
-    "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet",
+    "https://www.googleapis.com/youtube/v3/videos?part=snippet",
     {
       method: "PUT",
-      body: JSON.stringify(updatedBroadcast)
+      body: JSON.stringify(updatedVideo)
     }
   );
 
