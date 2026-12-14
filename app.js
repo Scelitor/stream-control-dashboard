@@ -528,9 +528,15 @@ function requestYoutubeAccess(action) {
         try {
           if (action === "connect") {
             await loadYoutubeChannel();
-          } else if (action === "update") {
+          } else if (action === "update" || action === "updateAll") {
             await loadYoutubeChannel();
-            await updateYoutubeBroadcast();
+            await updateYoutubeBroadcast({
+              silent: action === "updateAll"
+            });
+
+            if (action === "updateAll") {
+              alert("YouTube livestream updated successfully.");
+            }
           }
         } catch (error) {
           console.error(error);
