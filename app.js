@@ -308,6 +308,13 @@ async function handleTwitchReturn() {
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
   const error = params.get("error");
+  const returnedState = params.get("state");
+  const expectedState = sessionStorage.getItem(twitchStore.state);
+
+  // If this callback belongs to another platform, leave it alone.
+  if ((code || error) && (!expectedState || returnedState !== expectedState)) {
+    return;
+  }
 
   if (error) {
     history.replaceState({}, document.title, TWITCH_REDIRECT_URI);
@@ -582,3 +589,242 @@ $("youtubeUpdate").addEventListener("click", async () => {
     $("youtubeUpdate").disabled = !youtubeAccessToken;
   }
 });
+
+
+// ------------------------------
+// Kick connection
+// ------------------------------
+
+const KICK_CLIENT_ID = "01M9SXDG41XQQFVDFDHYS986KP";
+const KICK_REDIRECT_URI =
+  "https://scelitor.github.io/stream-control-dashboard/";
+const KICK_WORKER_URL =
+  "https://stream-control-api.scelitor.workers.dev";
+
+const KICK_SCOPES = "user:read channel:read channel:write";
+
+const kickStore = {
+  accessToken: "sc.kick.accessToken",
+  refreshToken: "sc.kick.refreshToken",
+  expiresAt: "sc.kick.expiresAt",
+  verifier: "sc.kick.verifier",
+  state: "sc.kick.state"
+};
+
+function setKickStatus(message, connected = false) {
+  $("kickConnection").textContent = message;
+  $("kickConnection").classList.toggle("connected", connected);
+  $("kickUpdate").disabled = !connected;
+  $("kickConnect").textContent = connected ? "Disconnect" : "Connect";
+}
+
+// Start Kick authorisation using PKCE
+async function connectKick() {
+  const verifier = randomVerifier();
+  const challenge = await createChallenge(verifier);
+  const state = randomVerifier();
+
+  sessionStorage.setItem(kickStore.verifier, verifier);
+  sessionStorage.setItem(kickStore.state, state);
+
+  const params = new URLSearchParams({
+    client_id: KICK_CLIENT_ID,
+    redirect_uri: KICK_REDIRECT_URI,
+    response_type: "code",
+    scope: KICK_SCOPES,
+    state,
+    code_challenge: challenge,
+    code_challenge_method: "S256"
+  });
+
+  window.location.href =
+    `https://id.kick.com/oauth/authorize?${params.toString()}`;
+}
+
+// Exchange the authorisation code through our Cloudflare Worker
+async function exchangeKickCode(code) {
+  const verifier = sessionStorage.getItem(kickStore.verifier);
+
+  if (!verifier) {
+    throw new Error("Kick login could not be verified. Please connect again.");
+  }
+
+  const response = await fetch(`${KICK_WORKER_URL}/kick/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      code,
+      code_verifier: verifier
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || "Kick token exchange failed.");
+  }
+
+  saveKickTokens(data);
+
+  sessionStorage.removeItem(kickStore.verifier);
+  sessionStorage.removeItem(kickStore.state);
+}
+
+function saveKickTokens(data) {
+  if (!data.access_token || !data.refresh_token) {
+    throw new Error("Kick did not return the expected tokens.");
+  }
+
+  sessionStorage.setItem(kickStore.accessToken, data.access_token);
+  sessionStorage.setItem(kickStore.refreshToken, data.refresh_token);
+  sessionStorage.setItem(
+    kickStore.expiresAt,
+    String(Date.now() + Number(data.expires_in || 0) * 1000)
+  );
+}
+
+// Refresh an expired Kick access token through Cloudflare
+async function refreshKickToken() {
+  const refreshToken = sessionStorage.getItem(kickStore.refreshToken);
+
+  if (!refreshToken) {
+    throw new Error("Please reconnect to Kick.");
+  }
+
+  const response = await fetch(`${KICK_WORKER_URL}/kick/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refreshToken })
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || "Kick token refresh failed. Please reconnect.");
+  }
+
+  saveKickTokens(data);
+  return data.access_token;
+}
+
+async function getKickAccessToken() {
+  const token = sessionStorage.getItem(kickStore.accessToken);
+  const expiry = Number(sessionStorage.getItem(kickStore.expiresAt) || 0);
+
+  if (token && Date.now() < expiry - 60000) {
+    return token;
+  }
+
+  return await refreshKickToken();
+}
+
+// Make an authenticated Kick API request
+async function kickApiRequest(url) {
+  const token = await getKickAccessToken();
+
+  const response = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || data.error || "Kick API request failed."
+    );
+  }
+
+  return data;
+}
+
+// Identify the connected Kick account
+async function loadKickAccount() {
+  const result = await kickApiRequest(
+    "https://api.kick.com/public/v1/users"
+  );
+
+  const user = Array.isArray(result.data)
+    ? result.data[0]
+    : result.data;
+
+  if (!user) {
+    throw new Error("Kick did not return an account.");
+  }
+
+  const username = user.name || user.username || user.user_id;
+
+  if (!username) {
+    throw new Error("Could not identify the Kick account.");
+  }
+
+  setKickStatus(`Connected: ${username}`, true);
+}
+
+// Handle Kick's return from authorisation
+async function handleKickReturn() {
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code");
+  const error = params.get("error");
+  const returnedState = params.get("state");
+  const expectedState = sessionStorage.getItem(kickStore.state);
+
+  // Only process callbacks that match the Kick login we started.
+  if (code || error) {
+    if (!expectedState || returnedState !== expectedState) {
+      return;
+    }
+
+    history.replaceState({}, document.title, KICK_REDIRECT_URI);
+
+    if (error) {
+      sessionStorage.removeItem(kickStore.verifier);
+      sessionStorage.removeItem(kickStore.state);
+      setKickStatus("Connection cancelled");
+      return;
+    }
+
+    try {
+      setKickStatus("Connecting...");
+      await exchangeKickCode(code);
+      await loadKickAccount();
+    } catch (err) {
+      console.error("Kick connection error:", err);
+      setKickStatus("Connection failed");
+      alert(err.message);
+    }
+
+    return;
+  }
+
+  // Restore the connection display after a page refresh.
+  if (sessionStorage.getItem(kickStore.accessToken)) {
+    try {
+      await loadKickAccount();
+    } catch (err) {
+      console.error("Kick session error:", err);
+      setKickStatus("Not connected");
+    }
+  }
+}
+
+// Kick Connect / Disconnect button
+$("kickConnect").addEventListener("click", () => {
+  if (sessionStorage.getItem(kickStore.accessToken)) {
+    Object.values(kickStore).forEach(key => {
+      sessionStorage.removeItem(key);
+    });
+
+    setKickStatus("Not connected");
+  } else {
+    connectKick().catch(err => {
+      console.error(err);
+      setKickStatus("Connection failed");
+      alert(err.message);
+    });
+  }
+});
+
+// Start Kick callback handling
+handleKickReturn();
