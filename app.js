@@ -24,6 +24,8 @@ $("fontSize").addEventListener("input", event => {
 
 setFontSize(localStorage.getItem("sc.fontSize") || 100);
 let selectedGame = localStorage.getItem("sc.game") || "";
+let selectedYoutubeCategoryId = localStorage.getItem("sc.youtubeCategoryId") || "";
+let selectedYoutubeCategoryName = localStorage.getItem("sc.youtubeCategoryName") || "";
 let selectedTwitchGameId = localStorage.getItem("sc.twitchGameId") || "";
 let categorySearchRequest = 0;
 let templates = JSON.parse(localStorage.getItem("sc.templates") || "null") || structuredClone(defaults);
@@ -41,7 +43,10 @@ function render() {
     const full = `${templates[p].prefix}${title}${templates[p].suffix}`;
     $(`${p}Preview`).textContent = full || "Your title preview will appear here.";
     $(`${p}Count`).textContent = `${full.length} characters`;
-    $(`${p}Category`).textContent = selectedGame || "Not selected";
+   $(`${p}Category`).textContent =
+  p === "youtube"
+    ? (selectedYoutubeCategoryName || "Not selected")
+    : (selectedGame || "Not selected");
     $(`${p}Prefix`).value = templates[p].prefix;
     $(`${p}Suffix`).value = templates[p].suffix;
   }
@@ -481,11 +486,12 @@ let youtubeTokenClient = null;
 let youtubePendingAction = null;
 
 // Update the YouTube connection display
-function setYoutubeStatus(message, connected = false) {
+ffunction setYoutubeStatus(message, connected = false) {
   $("youtubeConnection").textContent = message;
   $("youtubeConnection").classList.toggle("connected", connected);
   $("youtubeUpdate").disabled = !connected;
   $("youtubeConnect").textContent = connected ? "Disconnect" : "Connect";
+  $("youtubeCategorySelect").disabled = !connected;
 }
 
 // Request Google authorisation
@@ -572,6 +578,71 @@ async function loadYoutubeChannel() {
   const channelName = data.items[0].snippet.title;
 
   setYoutubeStatus(`Connected: ${channelName}`, true);
+
+  await loadYoutubeCategories();
+}}
+
+// Load available YouTube categories
+async function loadYoutubeCategories() {
+  const selector = $("youtubeCategorySelect");
+
+  selector.innerHTML = "";
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Choose a YouTube category";
+  selector.appendChild(placeholder);
+
+  try {
+    const data = await youtubeApiRequest(
+      "https://www.googleapis.com/youtube/v3/videoCategories?part=snippet&regionCode=GB"
+    );
+
+    const categories = (data.items || []).filter(category =>
+      category.snippet.assignable
+    );
+
+    categories.forEach(category => {
+      const option = document.createElement("option");
+
+      option.value = category.id;
+      option.textContent = category.snippet.title;
+
+      selector.appendChild(option);
+    });
+
+    // Restore the previously selected category
+    const savedCategory = categories.find(
+      category => category.id === selectedYoutubeCategoryId
+    );
+
+    if (savedCategory) {
+      selector.value = savedCategory.id;
+      selectedYoutubeCategoryName = savedCategory.snippet.title;
+    } else {
+      selectedYoutubeCategoryId = "";
+      selectedYoutubeCategoryName = "";
+
+      localStorage.removeItem("sc.youtubeCategoryId");
+      localStorage.removeItem("sc.youtubeCategoryName");
+    }
+
+    $("youtubeCategory").textContent =
+      selectedYoutubeCategoryName || "Not selected";
+
+  } catch (error) {
+    console.error("Could not load YouTube categories:", error);
+
+    selector.innerHTML = "";
+
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Could not load categories";
+
+    selector.appendChild(option);
+
+    throw error;
+  }
 }
 
 // Update the currently active YouTube livestream
