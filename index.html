@@ -45,12 +45,12 @@
           </article>
 
           <article class="platform-card" data-platform="youtube">
-            <div class="platform-head"><div class="platform-name"><span class="platform-logo youtube">▶</span><div><b>YouTube</b><small class="connection">Not connected</small></div></div><button class="connect-button" disabled title="OAuth setup comes next">Connect</button></div>
+            <div class="platform-head"><div class="platform-name"><span class="platform-logo youtube">Y</span><div><b>YouTube</b><small class="connection" id="youtubeConnection">Not connected</small></div></div><button class="connect-button" id="youtubeConnect" type="button">Connect</button></div>
             <div class="override-row"><label class="switch-label"><input type="checkbox" id="youtubeOverride"><span class="switch"></span> Use a different title</label></div>
             <input class="override-input text-input" id="youtubeTitle" placeholder="YouTube-specific title" hidden>
             <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="youtubePreview"></div>
             <div class="meta-row"><span id="youtubeCount">0 characters</span><span>Category: <b id="youtubeCategory">Not selected</b></span></div>
-            <button class="update-button" disabled>Update YouTube</button>
+            <button class="update-button" id="youtubeUpdate" type="button" disabled>Update YouTube</button>
           </article>
 
           <article class="platform-card" data-platform="kick">
@@ -119,6 +119,7 @@
     </section>
     <p class="drawer-footnote">Settings are stored locally in this browser.</p>
   </aside>
-  <script src="app.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="app.js"></script>
 </body>
 </html>
