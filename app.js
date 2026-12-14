@@ -306,14 +306,16 @@ async function updateTwitch() {
 
 async function handleTwitchReturn() {
   const params = new URLSearchParams(location.search);
-  const code = params.get("code");
-  const error = params.get("error");
+    let code = params.get("code");
+  let error = params.get("error");
   const returnedState = params.get("state");
   const expectedState = sessionStorage.getItem(twitchStore.state);
 
-  // If this callback belongs to another platform, leave it alone.
+  // Ignore callbacks belonging to another platform,
+  // but continue restoring the existing Twitch connection.
   if ((code || error) && (!expectedState || returnedState !== expectedState)) {
-    return;
+    code = null;
+    error = null;
   }
 
   if (error) {
@@ -765,17 +767,19 @@ async function loadKickAccount() {
 // Handle Kick's return from authorisation
 async function handleKickReturn() {
   const params = new URLSearchParams(location.search);
-  const code = params.get("code");
-  const error = params.get("error");
+    let code = params.get("code");
+  let error = params.get("error");
   const returnedState = params.get("state");
   const expectedState = sessionStorage.getItem(kickStore.state);
 
-  // Only process callbacks that match the Kick login we started.
-  if (code || error) {
-    if (!expectedState || returnedState !== expectedState) {
-      return;
-    }
+  // Ignore callbacks belonging to another platform,
+  // but continue restoring the existing Kick connection.
+  if ((code || error) && (!expectedState || returnedState !== expectedState)) {
+    code = null;
+    error = null;
+  }
 
+  if (code || error) {
     history.replaceState({}, document.title, KICK_REDIRECT_URI);
 
     if (error) {
