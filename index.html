@@ -7,7 +7,6 @@
   <title>Stream Control</title>
   <link rel="stylesheet" href="styles.css">
 </head><!doctype html>
-<html lang="en">
 <body>
   <div class="app-shell">
     <header class="topbar">
@@ -54,12 +53,21 @@
           </article>
 
           <article class="platform-card" data-platform="kick">
-            <div class="platform-head"><div class="platform-name"><span class="platform-logo kick">K</span><div><b>Kick</b><small class="connection">Not connected</small></div></div><button class="connect-button" disabled title="OAuth setup comes next">Connect</button></div>
+<div class="platform-head">
+  <div class="platform-name">
+    <span class="platform-logo kick">K</span>
+    <div>
+      <b>Kick</b>
+      <small class="connection" id="kickConnection">Not connected</small>
+    </div>
+  </div>
+  <button class="connect-button" id="kickConnect" type="button">Connect</button>
+</div>
             <div class="override-row"><label class="switch-label"><input type="checkbox" id="kickOverride"><span class="switch"></span> Use a different title</label></div>
             <input class="override-input text-input" id="kickTitle" placeholder="Kick-specific title" hidden>
             <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="kickPreview"></div>
             <div class="meta-row"><span id="kickCount">0 characters</span><span>Category: <b id="kickCategory">Not selected</b></span></div>
-            <button class="update-button" disabled>Update Kick</button>
+            <button class="update-button" id="kickUpdate" type="button" disabled>Update Kick</button>
           </article>
         </div>
         <div class="action-row"><button class="primary-button" disabled>Update all platforms</button><span class="hint">Updates become available after each platform is securely connected.</span></div>
@@ -113,7 +121,7 @@
     <section class="drawer-section">
       <h3>Platform connections</h3>
       <p class="drawer-description">
-  Twitch is ready to connect. YouTube and Kick will be added later.
+  Twitch, YouTube and Kick connections are being configured.
 </p>
       <div class="security-note"><b>Security first</b><p>Never place client secrets, access tokens or refresh tokens in public GitHub code. Only public client IDs belong in browser code.</p></div>
     </section>
