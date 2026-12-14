@@ -189,3 +189,10 @@ body.drawer-open{overflow:hidden}
   opacity: 0.45;
   transform: none;
 }
+
+#updateAll {
+  padding: 15px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+}
