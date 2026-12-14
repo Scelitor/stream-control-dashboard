@@ -12,7 +12,7 @@ const $ = id => document.getElementById(id);
 // Font size preference
 function setFontSize(size) {
   const value = Math.min(120, Math.max(85, Number(size) || 100));
-  document.documentElement.style.fontSize = `${value}%`;
+  document.documentElement.style.setProperty("--font-scale", value / 100);
   $("fontSize").value = value;
   $("fontSizeValue").textContent = `${value}%`;
   localStorage.setItem("sc.fontSize", value);
