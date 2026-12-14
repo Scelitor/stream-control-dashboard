@@ -645,6 +645,31 @@ async function loadYoutubeCategories() {
   }
 }
 
+// Save the selected YouTube category
+$("youtubeCategorySelect").addEventListener("change", event => {
+  const selectedOption = event.target.selectedOptions[0];
+
+  selectedYoutubeCategoryId = event.target.value;
+  selectedYoutubeCategoryName = selectedOption
+    ? selectedOption.textContent
+    : "";
+
+  localStorage.setItem(
+    "sc.youtubeCategoryId",
+    selectedYoutubeCategoryId
+  );
+
+  localStorage.setItem(
+    "sc.youtubeCategoryName",
+    selectedYoutubeCategoryName
+  );
+
+  $("youtubeCategory").textContent =
+    selectedYoutubeCategoryName || "Not selected";
+
+  render();
+});
+
 // Update the currently active YouTube livestream
 async function updateYoutubeBroadcast() {
   if (
@@ -670,18 +695,25 @@ async function updateYoutubeBroadcast() {
     );
   }
 
-  // Find the active livestream
-  const broadcasts = await youtubeApiRequest(
-    "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=active&maxResults=10"
+  // Find an active livestream first
+let broadcasts = await youtubeApiRequest(
+  "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=active&maxResults=10"
+);
+
+// If there is no active livestream, look for an upcoming one
+if (!broadcasts.items || !broadcasts.items.length) {
+  broadcasts = await youtubeApiRequest(
+    "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=upcoming&maxResults=10"
   );
+}
 
-  if (!broadcasts.items || !broadcasts.items.length) {
-    throw new Error(
-      "No active YouTube livestream was found. Start your YouTube stream first."
-    );
-  }
+if (!broadcasts.items || !broadcasts.items.length) {
+  throw new Error(
+    "No active or upcoming YouTube livestream was found. Please schedule a livestream in YouTube Studio first."
+  );
+}
 
-  const broadcast = broadcasts.items[0];
+const broadcast = broadcasts.items[0];
 
   if (!broadcast.snippet.scheduledStartTime) {
     throw new Error(
@@ -689,13 +721,14 @@ async function updateYoutubeBroadcast() {
     );
   }
 
-  // Change only the title, preserving the existing description,
-  // category and scheduled end time.
+  // Update the title and selected category.
+  // Preserve the existing category if no new category was selected.
   const updatedBroadcast = {
     id: broadcast.id,
     snippet: {
       title: fullTitle,
-      scheduledStartTime: broadcast.snippet.scheduledStartTime
+      scheduledStartTime: broadcast.snippet.scheduledStartTime,
+      categoryId: selectedYoutubeCategoryId || broadcast.snippet.categoryId
     }
   };
 
@@ -707,7 +740,7 @@ async function updateYoutubeBroadcast() {
     }
   );
 
-  alert("YouTube livestream title updated successfully.");
+  alert("YouTube livestream title and category updated successfully.");
 }
 
 // YouTube Connect / Disconnect button
