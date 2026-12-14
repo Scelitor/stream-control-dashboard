@@ -48,21 +48,32 @@
             <div class="override-row"><label class="switch-label"><input type="checkbox" id="youtubeOverride"><span class="switch"></span> Use a different title</label></div>
             <input class="override-input text-input" id="youtubeTitle" placeholder="YouTube-specific title" hidden>
             <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="youtubePreview"></div>
-            <div class="meta-row"><span id="youtubeCount">0 characters</span><span>Category: <b id="youtubeCategory">Not selected</b></span></div>
+            
+            <div class="meta-row">
+              <span id="youtubeCount">0 characters</span>
+              <span>Category: <b id="youtubeCategory">Not selected</b></span>
+            </div>
+            
+            <label for="youtubeCategorySelect">YouTube category</label>
+            <select id="youtubeCategorySelect" class="text-input" disabled>
+              <option value="">Connect YouTube to load categories</option>
+            </select>
+            
             <button class="update-button" id="youtubeUpdate" type="button" disabled>Update YouTube</button>
+
           </article>
 
           <article class="platform-card" data-platform="kick">
-<div class="platform-head">
-  <div class="platform-name">
-    <span class="platform-logo kick">K</span>
-    <div>
-      <b>Kick</b>
-      <small class="connection" id="kickConnection">Not connected</small>
-    </div>
-  </div>
-  <button class="connect-button" id="kickConnect" type="button">Connect</button>
-</div>
+            <div class="platform-head">
+              <div class="platform-name">
+                <span class="platform-logo kick">K</span>
+                <div>
+                  <b>Kick</b>
+                  <small class="connection" id="kickConnection">Not connected</small>
+                </div>
+              </div>
+              <button class="connect-button" id="kickConnect" type="button">Connect</button>
+            </div>
             <div class="override-row"><label class="switch-label"><input type="checkbox" id="kickOverride"><span class="switch"></span> Use a different title</label></div>
             <input class="override-input text-input" id="kickTitle" placeholder="Kick-specific title" hidden>
             <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="kickPreview"></div>
