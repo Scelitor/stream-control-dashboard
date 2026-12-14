@@ -9,6 +9,20 @@ const games = [
   "Helldivers 2","PUBG: Battlegrounds","Counter-Strike 2","Overwatch 2","Just Chatting"
 ];
 const $ = id => document.getElementById(id);
+// Font size preference
+function setFontSize(size) {
+  const value = Math.min(120, Math.max(85, Number(size) || 100));
+  document.documentElement.style.fontSize = `${value}%`;
+  $("fontSize").value = value;
+  $("fontSizeValue").textContent = `${value}%`;
+  localStorage.setItem("sc.fontSize", value);
+}
+
+$("fontSize").addEventListener("input", event => {
+  setFontSize(event.target.value);
+});
+
+setFontSize(localStorage.getItem("sc.fontSize") || 100);
 let selectedGame = localStorage.getItem("sc.game") || "";
 let templates = JSON.parse(localStorage.getItem("sc.templates") || "null") || structuredClone(defaults);
 let overrides = JSON.parse(localStorage.getItem("sc.overrides") || "{}");
@@ -101,3 +115,259 @@ function setTheme(theme){
 $("darkMode").addEventListener("click",()=>setTheme("dark"));
 $("lightMode").addEventListener("click",()=>setTheme("light"));
 setTheme(localStorage.getItem("sc.theme")==="light"?"light":"dark");
+
+// ------------------------------
+// Twitch connection and updates
+// ------------------------------
+
+const TWITCH_CLIENT_ID = "j22ws8ff6mgwxul6fcwe3yhkrwf3kg";
+const TWITCH_REDIRECT_URI = "https://scelitor.github.io/stream-control-dashboard/";
+const TWITCH_SCOPES = "channel:manage:broadcast";
+
+const twitchStore = {
+  accessToken: "sc.twitch.accessToken",
+  refreshToken: "sc.twitch.refreshToken",
+  expiresAt: "sc.twitch.expiresAt",
+  userId: "sc.twitch.userId",
+  login: "sc.twitch.login",
+  verifier: "sc.twitch.verifier",
+  state: "sc.twitch.state"
+};
+
+function setTwitchStatus(message, connected = false) {
+  $("twitchConnection").textContent = message;
+  $("twitchConnection").classList.toggle("connected", connected);
+  $("twitchUpdate").disabled = !connected;
+  $("twitchConnect").textContent = connected ? "Disconnect" : "Connect";
+}
+
+function base64Url(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function randomVerifier() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return base64Url(bytes);
+}
+
+async function createChallenge(verifier) {
+  const data = new TextEncoder().encode(verifier);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return base64Url(digest);
+}
+
+async function connectTwitch() {
+  const verifier = randomVerifier();
+  const challenge = await createChallenge(verifier);
+  const state = randomVerifier();
+
+  sessionStorage.setItem(twitchStore.verifier, verifier);
+  sessionStorage.setItem(twitchStore.state, state);
+
+  const params = new URLSearchParams({
+    client_id: TWITCH_CLIENT_ID,
+    redirect_uri: TWITCH_REDIRECT_URI,
+    response_type: "code",
+    scope: TWITCH_SCOPES,
+    state,
+    code_challenge: challenge,
+    code_challenge_method: "S256"
+  });
+
+  window.location.href =
+    `https://id.twitch.tv/oauth2/authorize?${params}`;
+}
+
+async function exchangeTwitchCode(code) {
+  const verifier = sessionStorage.getItem(twitchStore.verifier);
+  const expectedState = sessionStorage.getItem(twitchStore.state);
+  const returnedState = new URLSearchParams(location.search).get("state");
+
+  if (!verifier || !expectedState || returnedState !== expectedState) {
+    throw new Error("Twitch login could not be verified. Please connect again.");
+  }
+
+  const body = new URLSearchParams({
+    client_id: TWITCH_CLIENT_ID,
+    code,
+    code_verifier: verifier,
+    grant_type: "authorization_code",
+    redirect_uri: TWITCH_REDIRECT_URI
+  });
+
+  const response = await fetch("https://id.twitch.tv/oauth2/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Twitch token exchange failed.");
+  }
+
+  sessionStorage.setItem(twitchStore.accessToken, data.access_token);
+  sessionStorage.setItem(twitchStore.refreshToken, data.refresh_token);
+  sessionStorage.setItem(
+    twitchStore.expiresAt,
+    String(Date.now() + data.expires_in * 1000)
+  );
+
+  sessionStorage.removeItem(twitchStore.verifier);
+  sessionStorage.removeItem(twitchStore.state);
+
+  // Remove the authorization code from the address bar.
+  history.replaceState({}, document.title, TWITCH_REDIRECT_URI);
+}
+
+async function refreshTwitchToken() {
+  const refreshToken = sessionStorage.getItem(twitchStore.refreshToken);
+  if (!refreshToken) throw new Error("Please reconnect to Twitch.");
+
+  const body = new URLSearchParams({
+    client_id: TWITCH_CLIENT_ID,
+    grant_type: "refresh_token",
+    refresh_token: refreshToken
+  });
+
+  const response = await fetch("https://id.twitch.tv/oauth2/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Twitch token refresh failed. Please reconnect.");
+  }
+
+  sessionStorage.setItem(twitchStore.accessToken, data.access_token);
+  sessionStorage.setItem(twitchStore.refreshToken, data.refresh_token);
+  sessionStorage.setItem(
+    twitchStore.expiresAt,
+    String(Date.now() + data.expires_in * 1000)
+  );
+
+  return data.access_token;
+}
+
+async function getTwitchAccessToken() {
+  const token = sessionStorage.getItem(twitchStore.accessToken);
+  const expiry = Number(sessionStorage.getItem(twitchStore.expiresAt) || 0);
+
+  if (token && Date.now() < expiry - 60000) return token;
+  return await refreshTwitchToken();
+}
+
+async function validateTwitchToken(token) {
+  const response = await fetch("https://id.twitch.tv/oauth2/validate", {
+    headers: { Authorization: `OAuth ${token}` }
+  });
+
+  const data = await response.json();
+  if (!response.ok) throw new Error("Twitch session is no longer valid.");
+
+  sessionStorage.setItem(twitchStore.userId, data.user_id);
+  sessionStorage.setItem(twitchStore.login, data.login);
+
+  return data;
+}
+
+async function updateTwitch() {
+  const token = await getTwitchAccessToken();
+  const userId = sessionStorage.getItem(twitchStore.userId);
+
+  const title = activeTitle("twitch");
+  const fullTitle = `${templates.twitch.prefix}${title}${templates.twitch.suffix}`;
+
+  const response = await fetch(
+    `https://api.twitch.tv/helix/channels?broadcaster_id=${encodeURIComponent(userId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Client-ID": TWITCH_CLIENT_ID,
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ title: fullTitle })
+    }
+  );
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || "Twitch could not update the title.");
+  }
+
+  alert("Twitch title updated successfully.");
+}
+
+async function handleTwitchReturn() {
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code");
+  const error = params.get("error");
+
+  if (error) {
+    history.replaceState({}, document.title, TWITCH_REDIRECT_URI);
+    setTwitchStatus("Connection cancelled");
+    return;
+  }
+
+  if (code) {
+    try {
+      setTwitchStatus("Connecting...");
+      await exchangeTwitchCode(code);
+
+      const token = sessionStorage.getItem(twitchStore.accessToken);
+      const account = await validateTwitchToken(token);
+
+      setTwitchStatus(`Connected: ${account.login}`, true);
+    } catch (err) {
+      console.error(err);
+      setTwitchStatus("Connection failed");
+      alert(err.message);
+    }
+    return;
+  }
+
+  const existingToken = sessionStorage.getItem(twitchStore.accessToken);
+  if (existingToken) {
+    try {
+      const token = await getTwitchAccessToken();
+      const account = await validateTwitchToken(token);
+      setTwitchStatus(`Connected: ${account.login}`, true);
+    } catch (err) {
+      console.error(err);
+      setTwitchStatus("Not connected");
+    }
+  }
+}
+
+$("twitchConnect").addEventListener("click", () => {
+  if (sessionStorage.getItem(twitchStore.accessToken)) {
+    Object.values(twitchStore).forEach(key => sessionStorage.removeItem(key));
+    setTwitchStatus("Not connected");
+  } else {
+    connectTwitch();
+  }
+});
+
+$("twitchUpdate").addEventListener("click", async () => {
+  $("twitchUpdate").disabled = true;
+  $("twitchUpdate").textContent = "Updating...";
+
+  try {
+    await updateTwitch();
+  } catch (err) {
+    console.error(err);
+    alert(err.message);
+  } finally {
+    $("twitchUpdate").textContent = "Update Twitch";
+    $("twitchUpdate").disabled =
+      !sessionStorage.getItem(twitchStore.accessToken);
+  }
+});
+
+handleTwitchReturn();
