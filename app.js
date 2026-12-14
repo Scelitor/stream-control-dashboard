@@ -24,6 +24,8 @@ $("fontSize").addEventListener("input", event => {
 
 setFontSize(localStorage.getItem("sc.fontSize") || 100);
 let selectedGame = localStorage.getItem("sc.game") || "";
+let selectedTwitchGameId = localStorage.getItem("sc.twitchGameId") || "";
+let categorySearchRequest = 0;
 let templates = JSON.parse(localStorage.getItem("sc.templates") || "null") || structuredClone(defaults);
 let overrides = JSON.parse(localStorage.getItem("sc.overrides") || "{}");
 
@@ -44,7 +46,7 @@ function render() {
     $(`${p}Suffix`).value = templates[p].suffix;
   }
   $("selectedGame").innerHTML = selectedGame
-    ? `<span class="game-icon">◆</span><span><b>${escapeHtml(selectedGame)}</b><small>Selected category · platform mapping will be connected later</small></span>`
+    ? `<span class="game-icon">◆</span><span><b>${escapeHtml(selectedGame)}</b><small>Twitch category selected · other platform mappings to follow</small></span>`
     : `<span class="game-icon">◆</span><span><b>No category selected</b><small>Search and choose a category</small></span>`;
   localStorage.setItem("sc.title", shared);
   localStorage.setItem("sc.game", selectedGame);
@@ -72,16 +74,92 @@ for (const p of Object.keys(defaults)) {
   $(`${p}Suffix`).addEventListener("input", e => {templates[p].suffix=e.target.value;render();});
 }
 $("sharedTitle").addEventListener("input",render);
-$("gameSearch").addEventListener("input", () => {
-  const q = $("gameSearch").value.trim().toLowerCase();
+
+$("gameSearch").addEventListener("input", async () => {
+  const query = $("gameSearch").value.trim();
   const results = $("gameResults");
-  if (!q) {results.hidden=true;results.innerHTML="";return;}
-  const matches = games.filter(g=>g.toLowerCase().includes(q)).slice(0,8);
-  results.innerHTML = matches.map(g=>`<button class="suggestion" type="button">${escapeHtml(g)}</button>`).join("") || `<div class="suggestion">No sample match. Live platform search is not connected yet.</div>`;
-  results.hidden=false;
-  results.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{selectedGame=b.textContent;$("gameSearch").value="";results.hidden=true;render();}));
+  const requestId = ++categorySearchRequest;
+
+  results.innerHTML = "";
+
+  if (!query) {
+    results.hidden = true;
+    return;
+  }
+
+  results.hidden = false;
+
+  const message = document.createElement("div");
+  message.className = "suggestion";
+  message.textContent = "Searching Twitch categories...";
+  results.appendChild(message);
+
+  try {
+    const token = await getTwitchAccessToken();
+
+    const response = await fetch(
+      `https://api.twitch.tv/helix/search/categories?query=${encodeURIComponent(query)}&first=10`,
+      {
+        headers: {
+          "Client-ID": TWITCH_CLIENT_ID,
+          "Authorization": `Bearer ${token}`
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Twitch category search failed.");
+    }
+
+    if (requestId !== categorySearchRequest) return;
+
+    results.innerHTML = "";
+
+    if (!data.data || data.data.length === 0) {
+      results.textContent = "No matching Twitch categories found.";
+      return;
+    }
+
+    data.data.forEach(category => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "suggestion";
+      button.textContent = category.name;
+
+      button.addEventListener("click", () => {
+        selectedGame = category.name;
+        selectedTwitchGameId = category.id;
+
+        localStorage.setItem("sc.game", selectedGame);
+        localStorage.setItem("sc.twitchGameId", selectedTwitchGameId);
+
+        $("gameSearch").value = "";
+        results.hidden = true;
+        render();
+      });
+
+      results.appendChild(button);
+    });
+
+  } catch (error) {
+    if (requestId !== categorySearchRequest) return;
+
+    results.innerHTML = "";
+    results.textContent = error.message;
+  }
 });
-$("clearGame").addEventListener("click",()=>{selectedGame="";$("gameSearch").value="";$("gameResults").hidden=true;render();});
+
+$("clearGame").addEventListener("click", () => {
+  selectedGame = "";
+  selectedTwitchGameId = "";
+  localStorage.removeItem("sc.game");
+  localStorage.removeItem("sc.twitchGameId");
+  $("gameSearch").value = "";
+  $("gameResults").hidden = true;
+  render();
+});
 $("resetTemplates").addEventListener("click",()=>{templates=structuredClone(defaults);render();});
 
 render();
@@ -292,7 +370,12 @@ async function updateTwitch() {
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ title: fullTitle })
+      body: JSON.stringify({
+  title: fullTitle,
+  ...(selectedTwitchGameId
+    ? { game_id: selectedTwitchGameId }
+    : {})
+})
     }
   );
 
