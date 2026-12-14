@@ -925,13 +925,17 @@ async function getKickAccessToken() {
   return await refreshKickToken();
 }
 
+
 // Make an authenticated Kick API request
-async function kickApiRequest(url) {
+async function kickApiRequest(url, options = {}) {
   const token = await getKickAccessToken();
 
   const response = await fetch(url, {
+    ...options,
     headers: {
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...options.headers
     }
   });
 
@@ -945,6 +949,7 @@ async function kickApiRequest(url) {
 
   return data;
 }
+
 
 // Identify the connected Kick account
 async function loadKickAccount() {
@@ -967,6 +972,29 @@ async function loadKickAccount() {
   }
 
   setKickStatus(`Connected: ${username}`, true);
+}
+
+// Update the Kick stream title
+async function updateKick() {
+  const title = activeTitle("kick");
+  const fullTitle =
+    `${templates.kick.prefix}${title}${templates.kick.suffix}`;
+
+  if (!title.trim()) {
+    throw new Error("Please enter a Kick title first.");
+  }
+
+  await kickApiRequest(
+    "https://api.kick.com/public/v1/channels",
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        stream_title: fullTitle
+      })
+    }
+  );
+
+  alert("Kick stream title updated successfully.");
 }
 
 // Handle Kick's return from authorisation
@@ -1032,6 +1060,23 @@ $("kickConnect").addEventListener("click", () => {
       setKickStatus("Connection failed");
       alert(err.message);
     });
+  }
+});
+
+// Kick Update button
+$("kickUpdate").addEventListener("click", async () => {
+  $("kickUpdate").disabled = true;
+  $("kickUpdate").textContent = "Updating...";
+
+  try {
+    await updateKick();
+  } catch (error) {
+    console.error("Kick update error:", error);
+    alert(error.message);
+  } finally {
+    $("kickUpdate").textContent = "Update Kick";
+    $("kickUpdate").disabled =
+      !sessionStorage.getItem(kickStore.accessToken);
   }
 });
 
