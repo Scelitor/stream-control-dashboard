@@ -486,7 +486,7 @@ let youtubeTokenClient = null;
 let youtubePendingAction = null;
 
 // Update the YouTube connection display
-ffunction setYoutubeStatus(message, connected = false) {
+function setYoutubeStatus(message, connected = false) {
   $("youtubeConnection").textContent = message;
   $("youtubeConnection").classList.toggle("connected", connected);
   $("youtubeUpdate").disabled = !connected;
@@ -580,7 +580,7 @@ async function loadYoutubeChannel() {
   setYoutubeStatus(`Connected: ${channelName}`, true);
 
   await loadYoutubeCategories();
-}}
+}
 
 // Load available YouTube categories
 async function loadYoutubeCategories() {
