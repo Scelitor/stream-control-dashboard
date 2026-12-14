@@ -51,7 +51,7 @@ function render() {
     $(`${p}Suffix`).value = templates[p].suffix;
   }
   $("selectedGame").innerHTML = selectedGame
-    ? `<span class="game-icon">◆</span><span><b>${escapeHtml(selectedGame)}</b><small>Twitch category selected · other platform mappings to follow</small></span>`
+    ? `<span class="game-icon">◆</span><span><b>${escapeHtml(selectedGame)}</b><small>Shared Twitch and Kick game/activity category</small></span>`
     : `<span class="game-icon">◆</span><span><b>No category selected</b><small>Search and choose a category</small></span>`;
   localStorage.setItem("sc.title", shared);
   localStorage.setItem("sc.game", selectedGame);
