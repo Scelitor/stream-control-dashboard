@@ -716,6 +716,7 @@ async function updateYoutubeBroadcast() {
   }
 
   const broadcast = broadcasts.items[0];
+  console.log("Selected YouTube broadcast:", broadcast);
 
   // Retrieve the existing video details
   const videoData = await youtubeApiRequest(
