@@ -1139,7 +1139,7 @@ $("updateAll").addEventListener("click", async () => {
     // Twitch
     if (sessionStorage.getItem(twitchStore.accessToken)) {
       try {
-        await updateTwitch();
+        await updateTwitch({ silent: true });
         results.push("Twitch: updated");
       } catch (error) {
         console.error("Twitch update error:", error);
@@ -1152,7 +1152,7 @@ $("updateAll").addEventListener("click", async () => {
     // Kick
     if (sessionStorage.getItem(kickStore.accessToken)) {
       try {
-        await updateKick();
+        await updateKick({ silent: true });
         results.push("Kick: updated");
       } catch (error) {
         console.error("Kick update error:", error);
@@ -1168,7 +1168,7 @@ $("updateAll").addEventListener("click", async () => {
       Date.now() < youtubeTokenExpiresAt - 60000
     ) {
       try {
-        await updateYoutubeBroadcast();
+        await updateYoutubeBroadcast({ silent: true });
         results.push("YouTube: updated");
       } catch (error) {
         console.error("YouTube update error:", error);
@@ -1176,7 +1176,7 @@ $("updateAll").addEventListener("click", async () => {
       }
     } else {
       results.push("YouTube: Google authorisation required");
-      requestYoutubeAccess("update");
+      requestYoutubeAccess("updateAll");
     }
 
     alert("Update all results:\n\n" + results.join("\n"));
