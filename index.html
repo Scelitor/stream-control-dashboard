@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <title>Stream Control</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">SC</div><div><strong>STREAM CONTROL</strong><small>Creator dashboard</small></div></div>
+      <div class="top-actions"><span class="mode-pill"><i></i> Browser-only preview</span><button class="icon-button" id="settingsJump" aria-label="Open settings" aria-expanded="false" aria-controls="settingsDrawer">⚙</button></div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div><p class="eyebrow">STREAM MANAGEMENT</p><h1>Ready when you are.</h1><p class="muted">Prepare your stream details for Twitch, YouTube and Kick in one place.</p></div>
+        <div class="obs-state"><span class="status-dot"></span><div><b>OBS unavailable</b><small>Start/stop controls need your home PC online.</small></div></div>
+      </section>
+
+      <section class="panel editor">
+        <div class="section-heading"><div><p class="eyebrow">01 / STREAM DETAILS</p><h2>What are we playing?</h2></div><span class="local-tag">Saved on this device</span></div>
+        <label for="gameSearch">Game / category</label>
+        <div class="search-wrap"><span>⌕</span><input id="gameSearch" autocomplete="off" placeholder="Search a game or category…"><button id="clearGame" class="clear-button" aria-label="Clear game">×</button></div>
+        <div id="gameResults" class="suggestions" hidden></div>
+        <div class="selected-game" id="selectedGame"><span class="game-icon">◆</span><span><b>No category selected</b><small>Search and choose a category</small></span></div>
+        <label for="sharedTitle" class="title-label">Shared title text</label>
+        <input id="sharedTitle" class="text-input" value="Looting Adventures!" maxlength="100" placeholder="Enter the changing part of your title">
+        <p class="hint">This is the changing section. Your platform-specific wording is added automatically.</p>
+      </section>
+
+      <section class="platform-section">
+        <div class="section-heading"><div><p class="eyebrow">02 / REVIEW</p><h2>Platform previews</h2></div><span class="muted tiny">Edit overrides per platform</span></div>
+        <div class="platform-grid">
+          <article class="platform-card" data-platform="twitch">
+            <div class="platform-head"><div class="platform-name"><span class="platform-logo twitch">T</span><div><b>Twitch</b><small class="connection">Not connected</small></div></div><button class="connect-button" disabled title="OAuth setup comes next">Connect</button></div>
+            <div class="override-row"><label class="switch-label"><input type="checkbox" id="twitchOverride"><span class="switch"></span> Use a different title</label></div>
+            <input class="override-input text-input" id="twitchTitle" placeholder="Twitch-specific title" hidden>
+            <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="twitchPreview"></div>
+            <div class="meta-row"><span id="twitchCount">0 characters</span><span>Category: <b id="twitchCategory">Not selected</b></span></div>
+            <button class="update-button" disabled>Update Twitch</button>
+          </article>
+
+          <article class="platform-card" data-platform="youtube">
+            <div class="platform-head"><div class="platform-name"><span class="platform-logo youtube">▶</span><div><b>YouTube</b><small class="connection">Not connected</small></div></div><button class="connect-button" disabled title="OAuth setup comes next">Connect</button></div>
+            <div class="override-row"><label class="switch-label"><input type="checkbox" id="youtubeOverride"><span class="switch"></span> Use a different title</label></div>
+            <input class="override-input text-input" id="youtubeTitle" placeholder="YouTube-specific title" hidden>
+            <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="youtubePreview"></div>
+            <div class="meta-row"><span id="youtubeCount">0 characters</span><span>Category: <b id="youtubeCategory">Not selected</b></span></div>
+            <button class="update-button" disabled>Update YouTube</button>
+          </article>
+
+          <article class="platform-card" data-platform="kick">
+            <div class="platform-head"><div class="platform-name"><span class="platform-logo kick">K</span><div><b>Kick</b><small class="connection">Not connected</small></div></div><button class="connect-button" disabled title="OAuth setup comes next">Connect</button></div>
+            <div class="override-row"><label class="switch-label"><input type="checkbox" id="kickOverride"><span class="switch"></span> Use a different title</label></div>
+            <input class="override-input text-input" id="kickTitle" placeholder="Kick-specific title" hidden>
+            <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="kickPreview"></div>
+            <div class="meta-row"><span id="kickCount">0 characters</span><span>Category: <b id="kickCategory">Not selected</b></span></div>
+            <button class="update-button" disabled>Update Kick</button>
+          </article>
+        </div>
+        <div class="action-row"><button class="primary-button" disabled>Update all platforms</button><span class="hint">Updates become available after each platform is securely connected.</span></div>
+      </section>
+
+      <footer><span>STREAM CONTROL</span><span>Local preview · Settings saved in this browser</span></footer>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="settings-drawer" id="settingsDrawer" aria-label="Dashboard settings" aria-hidden="true">
+    <div class="drawer-header">
+      <div><p class="eyebrow">PREFERENCES</p><h2>Settings</h2></div>
+      <button class="icon-button" id="closeSettings" aria-label="Close settings">×</button>
+    </div>
+    <section class="drawer-section">
+      <h3>Appearance</h3>
+      <p class="drawer-description">Choose the look of your dashboard.</p>
+      <div class="theme-choice" role="group" aria-label="Colour theme">
+        <button class="theme-option" id="darkMode" type="button" aria-pressed="true"><span class="theme-swatch dark-swatch"></span><span><b>Dark</b><small>Current colour palette</small></span><span class="theme-check">✓</span></button>
+        <button class="theme-option" id="lightMode" type="button" aria-pressed="false"><span class="theme-swatch light-swatch"></span><span><b>Light</b><small>Bright, low-contrast surfaces</small></span><span class="theme-check">✓</span></button>
+      </div>
+    </section>
+    <section class="drawer-section">
+      <h3>Title templates</h3>
+      <p class="drawer-description">Edit the fixed wording used for each platform. Your changes are saved in this browser.</p>
+      <div class="template-grid drawer-templates">
+        <div><h4><span class="mini-dot twitch-dot"></span>Twitch</h4><label for="twitchPrefix">Prefix</label><input class="text-input template-field" id="twitchPrefix"><label for="twitchSuffix">Suffix</label><input class="text-input template-field" id="twitchSuffix"></div>
+        <div><h4><span class="mini-dot youtube-dot"></span>YouTube</h4><label for="youtubePrefix">Prefix</label><input class="text-input template-field" id="youtubePrefix"><label for="youtubeSuffix">Suffix</label><input class="text-input template-field" id="youtubeSuffix"></div>
+        <div><h4><span class="mini-dot kick-dot"></span>Kick</h4><label for="kickPrefix">Prefix</label><input class="text-input template-field" id="kickPrefix"><label for="kickSuffix">Suffix</label><input class="text-input template-field" id="kickSuffix"></div>
+      </div>
+      <button id="resetTemplates" class="text-button reset-button">Reset title templates to defaults</button>
+    </section>
+    <section class="drawer-section">
+      <h3>Platform connections</h3>
+      <p class="drawer-description">OAuth connections will be added after each platform's browser-safe authorisation flow is verified.</p>
+      <div class="security-note"><b>Security first</b><p>Never place client secrets, access tokens or refresh tokens in public GitHub code. Only public client IDs belong in browser code.</p></div>
+    </section>
+    <p class="drawer-footnote">Settings are stored locally in this browser.</p>
+  </aside>
+  <script src="app.js"></script>
+</body>
+</html>
