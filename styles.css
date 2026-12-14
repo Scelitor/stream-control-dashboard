@@ -196,3 +196,7 @@ body.drawer-open{overflow:hidden}
   font-weight: 700;
   border-radius: 10px;
 }
+
+#youtubeCategorySelect {
+  margin-bottom: 14px;
+}
