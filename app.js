@@ -974,7 +974,33 @@ async function loadKickAccount() {
   setKickStatus(`Connected: ${username}`, true);
 }
 
-// Update the Kick stream title
+// Find the matching category on Kick
+async function findKickCategory(gameName) {
+  if (!gameName || !gameName.trim()) {
+    throw new Error("Please select a game first.");
+  }
+
+  const url =
+    `https://api.kick.com/public/v2/categories?name=${encodeURIComponent(gameName.trim())}&limit=10`;
+
+  const result = await kickApiRequest(url);
+
+  const categories = result.data || [];
+
+  const match = categories.find(category =>
+    category.name.toLowerCase() === gameName.trim().toLowerCase()
+  );
+
+  if (!match) {
+    throw new Error(
+      `Could not find "${gameName}" as a category on Kick.`
+    );
+  }
+
+  return match;
+}
+
+ // Update the Kick stream title and category
 async function updateKick() {
   const title = activeTitle("kick");
   const fullTitle =
@@ -984,17 +1010,29 @@ async function updateKick() {
     throw new Error("Please enter a Kick title first.");
   }
 
+  const body = {
+    stream_title: fullTitle
+  };
+
+  // Look up the selected game on Kick
+  if (selectedGame && selectedGame.trim()) {
+    const category = await findKickCategory(selectedGame);
+    body.category_id = category.id;
+  }
+
   await kickApiRequest(
     "https://api.kick.com/public/v1/channels",
     {
       method: "PATCH",
-      body: JSON.stringify({
-        stream_title: fullTitle
-      })
+      body: JSON.stringify(body)
     }
   );
 
-  alert("Kick stream title updated successfully.");
+  alert(
+    selectedGame
+      ? "Kick stream title and category updated successfully."
+      : "Kick stream title updated successfully."
+  );
 }
 
 // Handle Kick's return from authorisation
