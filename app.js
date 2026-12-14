@@ -371,3 +371,214 @@ $("twitchUpdate").addEventListener("click", async () => {
 });
 
 handleTwitchReturn();
+
+
+// ------------------------------
+// YouTube connection and updates
+// ------------------------------
+
+const YOUTUBE_CLIENT_ID =
+  "128264432481-u3nb6v26ed24g6jqmqs8sjuai9tusift.apps.googleusercontent.com";
+
+const YOUTUBE_SCOPE =
+  "https://www.googleapis.com/auth/youtube.force-ssl";
+
+let youtubeAccessToken = null;
+let youtubeTokenExpiresAt = 0;
+let youtubeTokenClient = null;
+let youtubePendingAction = null;
+
+// Update the YouTube connection display
+function setYoutubeStatus(message, connected = false) {
+  $("youtubeConnection").textContent = message;
+  $("youtubeConnection").classList.toggle("connected", connected);
+  $("youtubeUpdate").disabled = !connected;
+  $("youtubeConnect").textContent = connected ? "Disconnect" : "Connect";
+}
+
+// Request Google authorisation
+function requestYoutubeAccess(action) {
+  if (!window.google?.accounts?.oauth2) {
+    alert("Google login is not ready. Please refresh the dashboard and try again.");
+    return;
+  }
+
+  youtubePendingAction = action;
+  setYoutubeStatus("Connecting...");
+
+  if (!youtubeTokenClient) {
+    youtubeTokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: YOUTUBE_CLIENT_ID,
+      scope: YOUTUBE_SCOPE,
+
+      callback: async (response) => {
+        if (response.error) {
+          console.error("YouTube authorisation error:", response);
+          youtubePendingAction = null;
+          setYoutubeStatus("Not connected");
+          alert(response.error_description || response.error);
+          return;
+        }
+
+        youtubeAccessToken = response.access_token;
+        youtubeTokenExpiresAt =
+          Date.now() + Number(response.expires_in || 3600) * 1000;
+
+        const action = youtubePendingAction;
+        youtubePendingAction = null;
+
+        try {
+          if (action === "connect") {
+            await loadYoutubeChannel();
+          } else if (action === "update") {
+            await updateYoutubeBroadcast();
+          }
+        } catch (error) {
+          console.error(error);
+          setYoutubeStatus("Connection error");
+          alert(error.message);
+        }
+      }
+    });
+  }
+
+  youtubeTokenClient.requestAccessToken();
+}
+
+// Make an authenticated YouTube API request
+async function youtubeApiRequest(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${youtubeAccessToken}`,
+      "Content-Type": "application/json"
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.error?.message || "YouTube API request failed."
+    );
+  }
+
+  return data;
+}
+
+// Check which YouTube channel is connected
+async function loadYoutubeChannel() {
+  const data = await youtubeApiRequest(
+    "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true"
+  );
+
+  if (!data.items || !data.items.length) {
+    throw new Error("No YouTube channel was found on this Google account.");
+  }
+
+  const channelName = data.items[0].snippet.title;
+
+  setYoutubeStatus(`Connected: ${channelName}`, true);
+}
+
+// Update the currently active YouTube livestream
+async function updateYoutubeBroadcast() {
+  if (
+    !youtubeAccessToken ||
+    Date.now() >= youtubeTokenExpiresAt - 60000
+  ) {
+    setYoutubeStatus("Authorisation required");
+    requestYoutubeAccess("update");
+    return;
+  }
+
+  const title = activeTitle("youtube");
+  const fullTitle =
+    `${templates.youtube.prefix}${title}${templates.youtube.suffix}`;
+
+  if (!title.trim()) {
+    throw new Error("Please enter a YouTube title first.");
+  }
+
+  if (fullTitle.length > 100) {
+    throw new Error(
+      `Your YouTube title is ${fullTitle.length} characters. YouTube allows a maximum of 100.`
+    );
+  }
+
+  // Find the active livestream
+  const broadcasts = await youtubeApiRequest(
+    "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&broadcastStatus=active&maxResults=10"
+  );
+
+  if (!broadcasts.items || !broadcasts.items.length) {
+    throw new Error(
+      "No active YouTube livestream was found. Start your YouTube stream first."
+    );
+  }
+
+  const broadcast = broadcasts.items[0];
+
+  if (!broadcast.snippet.scheduledStartTime) {
+    throw new Error(
+      "YouTube did not return the broadcast's scheduled start time. No changes were made."
+    );
+  }
+
+  // Change only the title, preserving the existing description,
+  // category and scheduled end time.
+  const updatedBroadcast = {
+    id: broadcast.id,
+    snippet: {
+      title: fullTitle,
+      scheduledStartTime: broadcast.snippet.scheduledStartTime
+    }
+  };
+
+  await youtubeApiRequest(
+    "https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet",
+    {
+      method: "PUT",
+      body: JSON.stringify(updatedBroadcast)
+    }
+  );
+
+  alert("YouTube livestream title updated successfully.");
+}
+
+// YouTube Connect / Disconnect button
+$("youtubeConnect").addEventListener("click", () => {
+  if (youtubeAccessToken) {
+    youtubeAccessToken = null;
+    youtubeTokenExpiresAt = 0;
+    youtubePendingAction = null;
+    setYoutubeStatus("Not connected");
+  } else {
+    requestYoutubeAccess("connect");
+  }
+});
+
+// YouTube Update button
+$("youtubeUpdate").addEventListener("click", async () => {
+  if (
+    !youtubeAccessToken ||
+    Date.now() >= youtubeTokenExpiresAt - 60000
+  ) {
+    requestYoutubeAccess("update");
+    return;
+  }
+
+  $("youtubeUpdate").disabled = true;
+  $("youtubeUpdate").textContent = "Updating...";
+
+  try {
+    await updateYoutubeBroadcast();
+  } catch (error) {
+    console.error(error);
+    alert(error.message);
+  } finally {
+    $("youtubeUpdate").textContent = "Update YouTube";
+    $("youtubeUpdate").disabled = !youtubeAccessToken;
+  }
+});
