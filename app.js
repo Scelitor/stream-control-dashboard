@@ -359,7 +359,7 @@ async function validateTwitchToken(token) {
   return data;
 }
 
-async function updateTwitch() {
+async function updateTwitch({ silent = false } = {}) {
   const token = await getTwitchAccessToken();
   const userId = sessionStorage.getItem(twitchStore.userId);
 
@@ -389,7 +389,7 @@ async function updateTwitch() {
     throw new Error(error.message || "Twitch could not update the title.");
   }
 
-  alert("Twitch title updated successfully.");
+  if (!silent) alert("Twitch title updated successfully.");
 }
 
 async function handleTwitchReturn() {
@@ -673,7 +673,7 @@ $("youtubeCategorySelect").addEventListener("change", event => {
 
 // Update the currently active YouTube livestream
 
-async function updateYoutubeBroadcast() {
+async function updateYoutubeBroadcast({ silent = false } = {}) {
   if (
     !youtubeAccessToken ||
     Date.now() >= youtubeTokenExpiresAt - 60000
@@ -758,7 +758,7 @@ async function updateYoutubeBroadcast() {
     }
   );
 
-  alert("YouTube livestream title and category updated successfully.");
+  if (!silent) alert("YouTube livestream title and category updated successfully.");
 }
 
 // YouTube Connect / Disconnect button
@@ -1001,7 +1001,7 @@ async function findKickCategory(gameName) {
 }
 
  // Update the Kick stream title and category
-async function updateKick() {
+async function updateKick({ silent = false } = {}) {
   const title = activeTitle("kick");
   const fullTitle =
     `${templates.kick.prefix}${title}${templates.kick.suffix}`;
@@ -1028,11 +1028,13 @@ async function updateKick() {
     }
   );
 
-  alert(
-    selectedGame
-      ? "Kick stream title and category updated successfully."
-      : "Kick stream title updated successfully."
-  );
+  if (!silent) {
+    alert(
+      selectedGame
+        ? "Kick stream title and category updated successfully."
+        : "Kick stream title updated successfully."
+    );
+  }
 }
 
 // Handle Kick's return from authorisation
@@ -1120,3 +1122,67 @@ $("kickUpdate").addEventListener("click", async () => {
 
 // Start Kick callback handling
 handleKickReturn();
+
+
+// ------------------------------
+// Update all connected platforms
+// ------------------------------
+
+$("updateAll").addEventListener("click", async () => {
+  const button = $("updateAll");
+  const results = [];
+
+  button.disabled = true;
+  button.textContent = "Updating platforms...";
+
+  try {
+    // Twitch
+    if (sessionStorage.getItem(twitchStore.accessToken)) {
+      try {
+        await updateTwitch();
+        results.push("Twitch: updated");
+      } catch (error) {
+        console.error("Twitch update error:", error);
+        results.push(`Twitch: failed - ${error.message}`);
+      }
+    } else {
+      results.push("Twitch: not connected");
+    }
+
+    // Kick
+    if (sessionStorage.getItem(kickStore.accessToken)) {
+      try {
+        await updateKick();
+        results.push("Kick: updated");
+      } catch (error) {
+        console.error("Kick update error:", error);
+        results.push(`Kick: failed - ${error.message}`);
+      }
+    } else {
+      results.push("Kick: not connected");
+    }
+
+    // YouTube
+    if (
+      youtubeAccessToken &&
+      Date.now() < youtubeTokenExpiresAt - 60000
+    ) {
+      try {
+        await updateYoutubeBroadcast();
+        results.push("YouTube: updated");
+      } catch (error) {
+        console.error("YouTube update error:", error);
+        results.push(`YouTube: failed - ${error.message}`);
+      }
+    } else {
+      results.push("YouTube: Google authorisation required");
+      requestYoutubeAccess("update");
+    }
+
+    alert("Update all results:\n\n" + results.join("\n"));
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Update all platforms";
+  }
+});
