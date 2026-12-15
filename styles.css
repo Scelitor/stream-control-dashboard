@@ -218,3 +218,11 @@ body.drawer-open{overflow:hidden}
 .platform-card[hidden] {
   display: none !important;
 }
+
+/* Spacing between platform settings switches */
+.platform-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding-top: 5px;
+}
