@@ -208,5 +208,8 @@ body.drawer-open{overflow:hidden}
 
 /* Reduce space below Stream Details heading */
 .editor .section-heading {
-  margin-bottom: 6px !important;
+  margin-bottom: 0px !important;
+}
+.editor label {
+  margin-top: 5px !important;
 }
