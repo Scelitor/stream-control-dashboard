@@ -213,3 +213,8 @@ body.drawer-open{overflow:hidden}
 .editor label {
   margin-top: 5px !important;
 }
+
+/* Hide disabled platform cards */
+.platform-card[hidden] {
+  display: none !important;
+}
