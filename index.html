@@ -34,7 +34,8 @@
       <section class="platform-section">
         <div class="section-heading"><div><p class="eyebrow">02 / REVIEW</p><medium>Platform previews</medium></div><span class="muted tiny">Edit overrides per platform</span></div>
         <div class="platform-grid">
-          <article class="platform-card" data-platform="twitch">
+          
+          <article class="platform-card" id="twitchCard" data-platform="twitch">
             <div class="platform-head"><div class="platform-name"><span class="platform-logo twitch">T</span><div><b>Twitch</b><small class="connection" id="twitchConnection">Not connected</small></div></div><button class="connect-button" id="twitchConnect" type="button">Connect</button></div>
             <div class="override-row"><label class="switch-label"><input type="checkbox" id="twitchOverride"><span class="switch"></span> Use a different title</label></div>
             <input class="override-input text-input" id="twitchTitle" placeholder="Twitch-specific title" hidden>
@@ -43,27 +44,7 @@
             <button class="update-button" id="twitchUpdate" type="button" disabled>Update Twitch</button>
           </article>
 
-          <article class="platform-card" data-platform="youtube">
-            <div class="platform-head"><div class="platform-name"><span class="platform-logo youtube">Y</span><div><b>YouTube</b><small class="connection" id="youtubeConnection">Not connected</small></div></div><button class="connect-button" id="youtubeConnect" type="button">Connect</button></div>
-            <div class="override-row"><label class="switch-label"><input type="checkbox" id="youtubeOverride"><span class="switch"></span> Use a different title</label></div>
-            <input class="override-input text-input" id="youtubeTitle" placeholder="YouTube-specific title" hidden>
-            <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="youtubePreview"></div>
-            
-            <div class="meta-row">
-              <span id="youtubeCount">0 characters</span>
-              <span>Category: <b id="youtubeCategory">Not selected</b></span>
-            </div>
-            
-            <label for="youtubeCategorySelect">YouTube category</label>
-            <select id="youtubeCategorySelect" class="text-input" disabled>
-              <option value="">Connect YouTube to load categories</option>
-            </select>
-            
-            <button class="update-button" id="youtubeUpdate" type="button" disabled>Update YouTube</button>
-
-          </article>
-
-          <article class="platform-card" data-platform="kick">
+          <article class="platform-card" id="kickCard" data-platform="kick">
             <div class="platform-head">
               <div class="platform-name">
                 <span class="platform-logo kick">K</span>
@@ -79,6 +60,22 @@
             <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="kickPreview"></div>
             <div class="meta-row"><span id="kickCount">0 characters</span><span>Category: <b id="kickCategory">Not selected</b></span></div>
             <button class="update-button" id="kickUpdate" type="button" disabled>Update Kick</button>
+          </article>
+
+          <article class="platform-card" id="youtubeCard" data-platform="youtube">
+            <div class="platform-head"><div class="platform-name"><span class="platform-logo youtube">Y</span><div><b>YouTube</b><small class="connection" id="youtubeConnection">Not connected</small></div></div><button class="connect-button" id="youtubeConnect" type="button">Connect</button></div>
+            <div class="override-row"><label class="switch-label"><input type="checkbox" id="youtubeOverride"><span class="switch"></span> Use a different title</label></div>
+            <input class="override-input text-input" id="youtubeTitle" placeholder="YouTube-specific title" hidden>
+            <div class="preview-label">TITLE PREVIEW</div><div class="preview-text" id="youtubePreview"></div>
+            <div class="meta-row">
+              <span id="youtubeCount">0 characters</span>
+              <span>Category: <b id="youtubeCategory">Not selected</b></span>
+            </div>
+            <label for="youtubeCategorySelect">YouTube category</label>
+            <select id="youtubeCategorySelect" class="text-input" disabled>
+              <option value="">Connect YouTube to load categories</option>
+            </select>
+            <button class="update-button" id="youtubeUpdate" type="button" disabled>Update YouTube</button>
           </article>
         </div>
         <div class="action-row">
