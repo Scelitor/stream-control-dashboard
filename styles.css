@@ -200,3 +200,8 @@ body.drawer-open{overflow:hidden}
 #youtubeCategorySelect {
   margin-bottom: 14px;
 }
+
+/* Hide the Stream Management introduction */
+.intro {
+  display: none !important;
+}
