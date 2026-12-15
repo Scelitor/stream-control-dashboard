@@ -205,3 +205,8 @@ body.drawer-open{overflow:hidden}
 .intro {
   display: none !important;
 }
+
+/* Reduce space below Stream Details heading */
+.editor .section-heading {
+  margin-bottom: 6px !important;
+}
