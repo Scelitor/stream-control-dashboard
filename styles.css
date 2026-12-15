@@ -219,10 +219,15 @@ body.drawer-open{overflow:hidden}
   display: none !important;
 }
 
-/* Spacing between platform settings switches */
+/* Platform settings spacing */
 .platform-settings {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  padding-top: 5px;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.platform-settings .switch-label {
+  padding: 8px 0;
+  min-height: 36px;
 }
