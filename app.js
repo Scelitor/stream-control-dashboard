@@ -9,6 +9,49 @@ const games = [
   "Helldivers 2","PUBG: Battlegrounds","Counter-Strike 2","Overwatch 2","Just Chatting"
 ];
 const $ = id => document.getElementById(id);
+
+// Platform visibility preferences
+const platformControls = {
+  twitch: $("enableTwitch"),
+  youtube: $("enableYoutube"),
+  kick: $("enableKick"),
+  tiktok: $("enableTiktok"),
+  facebook: $("enableFacebook"),
+  rumble: $("enableRumble"),
+  x: $("enableX")
+};
+
+function isPlatformEnabled(platform) {
+  return platformControls[platform]?.checked ?? true;
+}
+
+function applyPlatformVisibility(platform) {
+  const card = $(`${platform}Card`);
+
+  if (card) {
+    card.hidden = !isPlatformEnabled(platform);
+  }
+}
+
+for (const [platform, control] of Object.entries(platformControls)) {
+  const saved = localStorage.getItem(`sc.platform.${platform}`);
+
+  if (saved !== null) {
+    control.checked = saved === "true";
+  }
+
+  applyPlatformVisibility(platform);
+
+  control.addEventListener("change", () => {
+    localStorage.setItem(
+      `sc.platform.${platform}`,
+      String(control.checked)
+    );
+
+    applyPlatformVisibility(platform);
+  });
+}
+
 // Font size preference
 function setFontSize(size) {
   const value = Math.min(120, Math.max(85, Number(size) || 100));
@@ -1143,46 +1186,52 @@ $("updateAll").addEventListener("click", async () => {
 
   try {
     // Twitch
-    if (sessionStorage.getItem(twitchStore.accessToken)) {
-      try {
-        await updateTwitch({ silent: true });
-        results.push("Twitch: updated");
-      } catch (error) {
-        console.error("Twitch update error:", error);
-        results.push(`Twitch: failed - ${error.message}`);
+    if (isPlatformEnabled("twitch")) {
+      if (sessionStorage.getItem(twitchStore.accessToken)) {
+        try {
+          await updateTwitch({ silent: true });
+          results.push("Twitch: updated");
+        } catch (error) {
+          console.error("Twitch update error:", error);
+          results.push(`Twitch: failed - ${error.message}`);
+        }
+      } else {
+        results.push("Twitch: not connected");
       }
-    } else {
-      results.push("Twitch: not connected");
     }
 
     // Kick
-    if (sessionStorage.getItem(kickStore.accessToken)) {
-      try {
-        await updateKick({ silent: true });
-        results.push("Kick: updated");
-      } catch (error) {
-        console.error("Kick update error:", error);
-        results.push(`Kick: failed - ${error.message}`);
+    if (isPlatformEnabled("kick")) {
+      if (sessionStorage.getItem(kickStore.accessToken)) {
+        try {
+          await updateKick({ silent: true });
+          results.push("Kick: updated");
+        } catch (error) {
+          console.error("Kick update error:", error);
+          results.push(`Kick: failed - ${error.message}`);
+        }
+      } else {
+        results.push("Kick: not connected");
       }
-    } else {
-      results.push("Kick: not connected");
     }
 
     // YouTube
-    if (
-      youtubeAccessToken &&
-      Date.now() < youtubeTokenExpiresAt - 60000
-    ) {
-      try {
-        await updateYoutubeBroadcast({ silent: true });
-        results.push("YouTube: updated");
-      } catch (error) {
-        console.error("YouTube update error:", error);
-        results.push(`YouTube: failed - ${error.message}`);
+    if (isPlatformEnabled("youtube")) {
+      if (
+        youtubeAccessToken &&
+        Date.now() < youtubeTokenExpiresAt - 60000
+      ) {
+        try {
+          await updateYoutubeBroadcast({ silent: true });
+          results.push("YouTube: updated");
+        } catch (error) {
+          console.error("YouTube update error:", error);
+          results.push(`YouTube: failed - ${error.message}`);
+        }
+      } else {
+        results.push("YouTube: Google authorisation required");
+        requestYoutubeAccess("updateAll");
       }
-    } else {
-      results.push("YouTube: Google authorisation required");
-      requestYoutubeAccess("updateAll");
     }
 
     alert("Update all results:\n\n" + results.join("\n"));
